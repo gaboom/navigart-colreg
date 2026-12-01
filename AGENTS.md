@@ -19,8 +19,8 @@ docs/
 ├── styles.css              # MFD Day/Night theme & chartplotter control layout
 ├── test.html               # In-browser test runner
 ├── manifest.json           # PWA manifest for standalone installation
-├── sw.js                   # Service worker for offline caching
-├── assets/                 # Icons and screenshot assets
+├── sw.js                   # Service worker: currently a self-purging pass-through (no caching)
+├── assets/                 # Screenshots (icon-192/512.png referenced by manifest.json are still missing)
 └── js/
     ├── app.js              # Application entry point & loop coordinator (ES Module)
     ├── bundle.js           # Standalone bundle for file:// fallback
@@ -60,7 +60,9 @@ test/
 3. **PWA Compliance & Responsive Landscape**:
    - Manifest configured for `display: "standalone"`, `orientation: "landscape"`.
    - Layout scales to screen size in landscape mode; portrait orientation prompt alerts mobile users to rotate.
-   - Service worker caches static assets for offline use.
+   - Service worker is currently a dev pass-through that unregisters itself and clears CacheStorage (`index.html` also purges registrations on load). Offline caching is a TODO; offline use today is via the `file://` bundle (`npm run build` regenerates `docs/js/bundle.js`, which must be rebuilt after any change under `docs/js/`).
+   - GitHub Pages serves `docs/`; the custom domain `colreg.navigart.net` is configured via the root `CNAME` / repo Pages settings.
+   - `npm run test:browser` expects a server on `http://localhost:3000` (`npm start`) and rewrites the `docs/assets/playwright_*.png` screenshots.
 4. **Licensing & Attribution**:
    - Released under Creative Commons Attribution-NonCommercial 4.0 International (`CC BY-NC 4.0`).
    - In-app attribution link `© Navigart` must remain positioned on the chartplotter map (bottom-right corner, left of zoom controls) linking to `http://ahoy.navigart.net`.

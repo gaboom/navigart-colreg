@@ -10,8 +10,7 @@ Live at: [colreg.navigart.net](https://colreg.navigart.net)
 
 - **Edge-to-Edge Nautical Chartplotter**: Large rectangular navigation chart display with corner HUD badges (COG, SOG, Mode, Range Zoom `+` / `−`, and `PANEL` toggle).
 - **Interactive Pan & Drag Navigation**: Touch/mouse drag anywhere on chart to inspect surroundings, with instant `⌖ RE-CENTER` badge and double-click/double-tap snapping back to own ship.
-- **Quick Rudder Alteration Steppers**: Tactile helm buttons for fast COLREG evasive maneuvers (`◀ 10°`, `◀ 5°`, `STEADY`, `5° ▶`, `10° ▶`, and bold `+30° ▶` starboard action).
-- **Quick Throttle Steppers & Presets**: Stepper buttons (`−1.0`, `+1.0`) and presets (`STOP`, `SLOW`, `CRUISE`).
+- **Time Controls**: `PAUSE`, `1x`, `2x`, `5x` and `RESET`, plus a scenario selector in the sidebar.
 - **Enhanced AIS & Radar Symbology**:
   - Detailed merchant vessel hull outlines (M/V AURA, M/V KALLIOPE) with true heading ticks vs sailing craft glyphs.
   - 6-minute velocity vectors with 2-minute and 4-minute time cross-ticks, arrowheads, and projected relative CPA tracks.
@@ -28,7 +27,7 @@ Live at: [colreg.navigart.net](https://colreg.navigart.net)
   - **Head-Up** (`H.UP`) and **North-Up** (`N.UP`) orientation modes
 - **Kinematics Engine**: Realistic vessel handling (rate of turn, throttle inertia, vessel profile archetypes).
 - **Collision & Proximity Alarm**: Continuous CPA/TCPA calculations with Web Audio proximity alarm.
-- **Client-Side & Offline Ready**: Zero backend, zero build dependencies, installable Progressive Web App (PWA) served directly from `docs/` on GitHub Pages.
+- **Client-Side**: Zero backend, zero build dependencies, served directly from `docs/` on GitHub Pages. Also runs offline from disk by opening `docs/index.html` (see Option 3). A PWA manifest is included; installable/offline-cached PWA support is not complete yet (no app icons, service worker is currently a pass-through).
 
 ## How to Run
 
