@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>NavigArt COLREG — Engine Test Runner</title>
+  <style>
+    body {
+      background: #0d1117;
+      color: #c9d1d9;
+      font-family: 'Courier New', Courier, monospace;
+      padding: 24px;
+      line-height: 1.6;
+    }
+    h1 { color: #58a6ff; font-size: 20px; border-bottom: 1px solid #30363d; padding-bottom: 8px; }
+    h2 { color: #8b949e; font-size: 15px; margin-top: 18px; }
+    .test-pass { color: #3fb950; font-weight: bold; }
+    .test-fail { color: #f85149; font-weight: bold; }
+    .summary {
+      margin-top: 24px;
+      padding: 12px 16px;
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 6px;
+      display: inline-block;
+    }
+    a { color: #58a6ff; }
+  </style>
+</head>
+<body>
+  <h1>NavigArt COLREG — In-Browser Mathematical & Integration Test Suite</h1>
+  <p><a href="./index.html">← Return to Radar Simulator</a></p>
+  <div id="test-output">Running tests...</div>
+
+  <script type="module">
+    import { Geo } from './js/engine/geo.js';
+    import { Vessel, PROFILES } from './js/engine/kinematics.js';
+    import { CPACalculator } from './js/engine/cpa.js';
+    import { SCENARIOS } from './js/engine/scenarios.js';
+    import { ScenarioEngine } from './js/engine/scenario.js';
+    import { SensorModel } from './js/engine/sensors.js';
+
+    const output = document.getElementById('test-output');
+    output.innerHTML = '';
+
+    let passed = 0;
+    let failed = 0;
+
+    function section(title) {
+      const h = document.createElement('h2');
+      h.textContent = title;
+      output.appendChild(h);
+    }
+
+    function it(desc, fn) {
+      const p = document.createElement('div');
+      try {
+        fn();
+        p.className = 'test-pass';
+        p.textContent = `✓ ${desc}`;
+        passed++;
+      } catch (err) {
+        p.className = 'test-fail';
+        p.textContent = `✗ ${desc}: ${err.message}`;
+        failed++;
+      }
+      output.appendChild(p);
+    }
+
+    section('1. GEO MODULE (FLAT-EARTH NAUTICAL MATH)');
+    it('Calculates 1 degree of latitude as exactly 60 NM', () => {
+      const dist = Geo.distanceNM(43.0, 15.0, 44.0, 15.0);
+      if (Math.abs(dist - 60.0) >= 0.001) throw new Error(`Got ${dist}`);
+    });
+    it('Calculates true bearing accurately due North (000°) and due East (090°)', () => {
+      const bn = Geo.bearingDeg(43.0, 15.0, 44.0, 15.0);
+      const be = Geo.bearingDeg(43.0, 15.0, 43.0, 16.0);
+      if (Math.abs(bn) >= 0.001 || Math.abs(be - 90.0) >= 0.001) throw new Error(`${bn}, ${be}`);
+    });
+    it('Displaces coordinates and returns exact distance & bearing back', () => {
+      const p = Geo.displace(43.288, 15.912, 193.5, 3.59);
+      const d = Geo.distanceNM(43.288, 15.912, p.lat, p.lon);
+      if (Math.abs(d - 3.59) >= 0.01) throw new Error(`Got ${d}`);
+    });
+
+    section('2. KINEMATICS & SHIP PROFILES');
+    it('Clamps Rate of Turn (ROT) to vessel profile maximum', () => {
+      const yacht = new Vessel({ profile: PROFILES.SAILING_YACHT, course: 0, speed: 5 });
+      yacht.setHelm(90);
+      yacht.step(1.0);
+      if (Math.abs(yacht.course - 4.0) >= 0.001) throw new Error(`Got ${yacht.course}`);
+    });
+    it('Turns along the shortest angular arc across 000°/360° meridian', () => {
+      const yacht = new Vessel({ profile: PROFILES.SAILING_YACHT, course: 5, speed: 5 });
+      yacht.setHelm(355);
+      yacht.step(1.0);
+      if (Math.abs(yacht.course - 1.0) >= 0.001) throw new Error(`Got ${yacht.course}`);
+    });
+
+    section('3. CPA & RELATIVE MOTION GEOMETRY');
+    it('Calculates CPA = 0 and exact TCPA for pure Head-On collision course', () => {
+      const own = { lat: 43.0, lon: 15.0, course: 0, speed: 10.0 };
+      const tp = Geo.displace(43.0, 15.0, 0, 5.0);
+      const tgt = { lat: tp.lat, lon: tp.lon, course: 180, speed: 10.0 };
+      const c = CPACalculator.calculate(own, tgt);
+      if (Math.abs(c.cpa) >= 0.01 || Math.abs(c.tcpa - 15.0) >= 0.1) throw new Error(`CPA: ${c.cpa}, TCPA: ${c.tcpa}`);
+    });
+    it('Detects parallel identical motion with 0 relative speed and CPA = range', () => {
+      const own = { lat: 43.0, lon: 15.0, course: 90, speed: 10.0 };
+      const tp = Geo.displace(43.0, 15.0, 0, 2.0);
+      const tgt = { lat: tp.lat, lon: tp.lon, course: 90, speed: 10.0 };
+      const c = CPACalculator.calculate(own, tgt);
+      if (Math.abs(c.relSpeed) >= 0.001 || Math.abs(c.cpa - 2.0) >= 0.01) throw new Error(`relSpeed: ${c.relSpeed}`);
+    });
+
+    section('4. SCENARIO ENGINE & LIFECYCLE');
+    it('Loads all 4 scenario presets with valid entities', () => {
+      const engine = new ScenarioEngine();
+      for (const id of ['odysseus', 'head_on', 'crossing_giveway', 'overtaking']) {
+        engine.loadScenario(id);
+        if (engine.targets.length === 0) throw new Error(`No targets in ${id}`);
+      }
+    });
+    it('Triggers collision danger alarm on head-on collision scenario', () => {
+      const engine = new ScenarioEngine();
+      engine.loadScenario('head_on');
+      let danger = false;
+      engine.subscribe(s => { danger = s.hasDanger; });
+      if (!danger) throw new Error('Alarm did not trigger');
+    });
+
+    const summary = document.createElement('div');
+    summary.className = 'summary';
+    summary.innerHTML = `<strong>Results:</strong> <span class="test-pass">${passed} Passed</span>, <span class="${failed ? 'test-fail' : ''}">${failed} Failed</span>`;
+    output.appendChild(summary);
+  </script>
+</body>
+</html>

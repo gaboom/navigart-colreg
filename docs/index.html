@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>NavigArt COLREG — Maritime Chartplotter & Collision Avoidance Simulator</title>
+  <meta name="description" content="Interactive maritime chartplotter and AIS collision avoidance simulator.">
+  <meta name="theme-color" content="#0a1526">
+  <link rel="icon" type="image/svg+xml" href="https://navigart.net/logo.svg">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="theme-night">
+  <div class="app-container">
+    <!-- 1. Left/Center Main Area: Edge-to-Edge Chartplotter Navigation Canvas with Corner HUD Overlays -->
+    <main class="chart-view-area">
+      <div class="canvas-wrapper">
+        <canvas id="chart-canvas"></canvas>
+      </div>
+
+      <!-- Top-Left HUD: COG & SOG Badges -->
+      <div class="hud-corner top-left">
+        <div class="hud-pill">
+          <span class="hud-lbl">COG</span>
+          <span id="hud-cog" class="hud-val">248°</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-lbl">SOG</span>
+          <span id="hud-sog" class="hud-val">2.0 kn</span>
+        </div>
+      </div>
+
+      <!-- Top-Right HUD: Orientation Badge, Day/Night Theme, and Sidebar Toggle -->
+      <div class="hud-corner top-right">
+        <button id="btn-hud-orient" class="hud-pill hud-btn" title="Toggle Orientation (North-Up / Head-Up)">
+          <span class="hud-lbl">ORIENT</span>
+          <span id="hud-orient" class="hud-val">N.UP</span>
+        </button>
+        <button id="btn-hud-theme" class="hud-pill hud-btn" title="Toggle Day / Night Mode">
+          <span id="hud-theme-icon">🌙</span>
+          <span id="hud-theme-text" class="hud-val">NIGHT</span>
+        </button>
+        <button id="btn-toggle-sidebar" class="hud-pill hud-btn" title="Toggle Controls Sidebar">
+          <span class="hud-lbl">PANEL</span>
+          <span id="sidebar-toggle-arrow" class="hud-val">◀</span>
+        </button>
+      </div>
+
+      <!-- Bottom-Center HUD: Re-center Own Ship Floating Button -->
+      <div class="hud-corner bottom-center">
+        <button id="btn-recenter" class="hud-pill hud-btn hud-recenter hidden" title="Re-center Own Ship on Chart">
+          <span>⌖ RE-CENTER</span>
+        </button>
+      </div>
+
+      <!-- Bottom-Left HUD: Chart Range Scale -->
+      <div class="hud-corner bottom-left">
+        <div class="hud-pill">
+          <span class="hud-lbl">RANGE</span>
+          <span id="hud-range" class="hud-val">6.0 NM</span>
+        </div>
+      </div>
+
+      <!-- Bottom-Right HUD: Floating Range Zoom (+ / -) & NavigArt Attribution -->
+      <div class="hud-corner bottom-right">
+        <a href="http://ahoy.navigart.net" target="_blank" rel="noopener noreferrer" class="chart-attribution-link" id="link-chart-attribution">© Navigart</a>
+        <div class="hud-zoom-group">
+          <button id="btn-zoom-in" class="hud-pill hud-btn hud-zoom" title="Zoom In (Decrease Range)">+</button>
+          <button id="btn-zoom-out" class="hud-pill hud-btn hud-zoom" title="Zoom Out (Increase Range)">−</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- 2. Right Column: Dedicated Scrollable Controls Sidebar -->
+    <aside id="sidebar-panel" class="sidebar-controls">
+      <!-- Section 1: Dedicated Nautical Compass (Lubber line, tape, steer-to bug) -->
+      <section class="panel-section compass-section">
+        <div class="section-header compass-header-row">
+          <span class="section-title">COMPASS</span>
+          <span id="disp-compass-heading" class="compass-deg-center">248° HDG</span>
+          <span id="disp-compass-turn" class="compass-turn"><span class="turn-arrow turn-arrow-left"><svg class="turn-icon" width="6" height="8" viewBox="0 0 6 8" fill="currentColor"><path d="M6 0 L0 4 L6 8 Z"/></svg></span><span class="turn-label" id="turn-badge-label">STBD</span><span class="turn-val" id="turn-badge-val">000</span><span class="turn-unit">°</span><span class="turn-arrow turn-arrow-right"><svg class="turn-icon" width="6" height="8" viewBox="0 0 6 8" fill="currentColor"><path d="M0 0 L6 4 L0 8 Z"/></svg></span></span>
+        </div>
+        <div class="compass-canvas-container">
+          <canvas id="compass-canvas" width="280" height="50"></canvas>
+        </div>
+      </section>
+
+      <!-- Section 2: Helm Ship Controls (Course & Engine) -->
+      <section class="panel-section helm-section">
+        <div class="section-header helm-header-row">
+          <span class="section-title">HELM</span>
+          <span class="current-readout" id="disp-course-readout">248° CMD</span>
+          <span class="current-readout rpm-telemetry" id="disp-rpm-readout">800 RPM</span>
+        </div>
+
+        <!-- Side-by-Side: Circular 360° Course Selector & Dual-Lever Engine Console -->
+        <div class="helm-controls-row">
+          <!-- Circular 360° Course Selector Track enclosing 2x2 rudder steppers -->
+          <div class="helm-track-container" id="helm-track-container">
+            <canvas id="helm-track-canvas" width="136" height="136"></canvas>
+            <div class="helm-stepper-grid" id="helm-stepper-grid">
+              <!-- Row 1: -1° / +1° (Fine Trim) -->
+              <div class="helm-grid-row">
+                <button class="step-btn step-port grid-step-btn" id="btn-helm-port-1" title="Alter course 1° Port">−1°</button>
+                <button class="step-btn step-stbd grid-step-btn" id="btn-helm-stbd-1" title="Alter course 1° Starboard">+1°</button>
+              </div>
+              <!-- Row 2: -10° / +10° (Standard Alteration) -->
+              <div class="helm-grid-row">
+                <button class="step-btn step-port grid-step-btn" id="btn-helm-port-10" title="Alter course 10° Port">−10°</button>
+                <button class="step-btn step-stbd grid-step-btn" id="btn-helm-stbd-10" title="Alter course 10° Starboard">+10°</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dual-Lever Marine Engine Console (Gear F/N/R + RPM Throttle) -->
+          <div class="helm-engine-container" id="helm-engine-container">
+            <canvas id="helm-engine-canvas" width="98" height="136"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 3: Header Telemetry (Date, Time, Lat/Lon Position) -->
+      <section class="panel-section telemetry-section">
+        <div class="tel-row">
+          <div class="tel-item"><span class="tel-lbl">DATE:</span> <span id="tel-date">19 Feb 2022</span></div>
+          <div class="tel-item"><span class="tel-lbl">TIME:</span> <span id="tel-time">12:32:03</span></div>
+        </div>
+        <div class="tel-row">
+          <div class="tel-item"><span class="tel-lbl">LAT:</span> <span id="tel-lat">43°17.3' N</span></div>
+          <div class="tel-item"><span class="tel-lbl">LON:</span> <span id="tel-lon">015°54.7' E</span></div>
+        </div>
+      </section>
+
+      <!-- Section 4: Scenario Selection & Simulation Pacing -->
+      <section class="panel-section scenario-section">
+        <div class="section-header">
+          <span class="section-title">SCENARIO & TIME</span>
+          <span class="power-tag"><span class="led on"></span> SIM RUNNING</span>
+        </div>
+        <div class="scenario-selector-box">
+          <select id="select-scenario" class="scenario-select">
+            <option value="odysseus">S/Y Odysseus (Adriatic)</option>
+            <option value="head_on">Rule 14: Head-On Encounter</option>
+            <option value="crossing_giveway">Rule 15: Crossing (Give-Way)</option>
+            <option value="overtaking">Rule 13: Overtaking Craft</option>
+          </select>
+        </div>
+        <div class="time-controls-row">
+          <button class="time-btn" id="btn-pause">
+            <span class="led" id="led-pause"></span> PAUSE
+          </button>
+          <button class="time-btn active" id="btn-speed-1x">1x</button>
+          <button class="time-btn" id="btn-speed-2x">2x</button>
+          <button class="time-btn" id="btn-speed-5x">5x</button>
+          <button class="time-btn" id="btn-reset">RESET</button>
+        </div>
+      </section>
+
+      <!-- Section 5: Chart Display Layers & Plotting Tools -->
+      <section class="panel-section display-layers-section">
+        <div class="section-header">
+          <span class="section-title">CHART LAYERS & TOOLS</span>
+        </div>
+        <div class="button-grid">
+          <button class="matrix-btn" id="btn-toggle-rings">
+            <span class="led on" id="led-rings"></span> RINGS
+          </button>
+          <button class="matrix-btn" id="btn-toggle-ahead">
+            <span class="led on" id="led-ahead"></span> AHEAD
+          </button>
+          <button class="matrix-btn" id="btn-toggle-trails">
+            <span class="led on" id="led-trails"></span> TRAILS
+          </button>
+          <button class="matrix-btn" id="btn-tr">
+            <span class="led on" id="led-tr"></span> VECT T/R
+          </button>
+          <button class="matrix-btn" id="btn-toggle-vrm">
+            <span class="led on" id="led-vrm"></span> VRM
+          </button>
+          <button class="matrix-btn" id="btn-toggle-ebl">
+            <span class="led on" id="led-ebl"></span> EBL
+          </button>
+        </div>
+
+        <!-- Inline Tool Fine Sliders (VRM / EBL) -->
+        <div class="tools-sliders">
+          <div class="tool-slider-row" id="row-vrm">
+            <div class="tool-label-row">
+              <span class="tool-lbl">VRM DISTANCE</span>
+              <span class="val-display" id="disp-vrm">3.59 NM</span>
+            </div>
+            <input type="range" id="slider-vrm" min="0.1" max="12.0" step="0.05" value="3.59">
+          </div>
+          <div class="tool-slider-row" id="row-ebl">
+            <div class="tool-label-row">
+              <span class="tool-lbl">EBL BEARING</span>
+              <span class="val-display" id="disp-ebl">193.5°</span>
+            </div>
+            <input type="range" id="slider-ebl" min="0" max="359.9" step="0.5" value="193.5">
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 6: Collision Alarm Banner -->
+      <div id="alarm-banner" class="alarm-banner hidden">
+        <div class="alarm-header">⚠️ COLLISION ALARM</div>
+        <div class="alarm-sub">CPA &lt; 1.0 NM DANGER</div>
+        <button id="btn-silence-alarm" class="btn-ack">ACK / MUTE</button>
+      </div>
+
+      <!-- Section 7: ARPA / AIS Target Telemetry Box -->
+      <section class="panel-section arpa-box">
+        <div class="section-header">
+          <span class="section-title">ARPA / AIS TARGET DATA</span>
+        </div>
+        <div class="arpa-grid" id="arpa-content">
+          <div class="arpa-row"><span class="arpa-lbl">TARGET:</span><span class="arpa-val" id="arpa-id">TGT-1 (M/V AURA)</span></div>
+          <div class="arpa-row"><span class="arpa-lbl">BEARING:</span><span class="arpa-val" id="arpa-brg">193.5°</span></div>
+          <div class="arpa-row"><span class="arpa-lbl">RANGE:</span><span class="arpa-val" id="arpa-rng">3.59 NM</span></div>
+          <div class="arpa-row highlight-danger"><span class="arpa-lbl">CPA:</span><span class="arpa-val" id="arpa-cpa">0.05 NM</span></div>
+          <div class="arpa-row highlight-danger"><span class="arpa-lbl">TCPA:</span><span class="arpa-val" id="arpa-tcpa">+19.5 min</span></div>
+          <div class="arpa-row"><span class="arpa-lbl">COURSE:</span><span class="arpa-val" id="arpa-cog">005°</span></div>
+          <div class="arpa-row"><span class="arpa-lbl">SPEED:</span><span class="arpa-val" id="arpa-sog">10.0 kn</span></div>
+          <div class="arpa-row"><span class="arpa-lbl">ASPECT:</span><span class="arpa-val" id="arpa-aspect">GREEN (STBD) 8°</span></div>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <!-- Portrait Orientation Prompt (MFD Landscape Recommended) -->
+  <div id="rotate-prompt" class="rotate-prompt">
+    <div class="rotate-card">
+      <div class="rotate-icon">🧭</div>
+      <div class="rotate-title">LANDSCAPE MODE REQUIRED</div>
+      <div class="rotate-text">Please rotate your device to landscape orientation for ECDIS chartplotter navigation.</div>
+      <button id="btn-dismiss-rotate" class="rotate-dismiss-btn">CONTINUE ANYWAY</button>
+    </div>
+  </div>
+
+  <script>
+    if (window.location.protocol === 'file:') {
+      // Local drive launch: load standalone bundle to avoid browser file:// CORS restrictions
+      document.write('<script src="js/bundle.js"><\/script>');
+    } else {
+      // HTTP/HTTPS launch (local Node server or GitHub Pages): load standard ES modules
+      document.write('<script type="module" src="js/app.js"><\/script>');
+
+      // Purge any cached service workers and wipe CacheStorage for testing
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations().then((registrations) => {
+          for (const reg of registrations) {
+            reg.unregister();
+          }
+        });
+      }
+      if ('caches' in window) {
+        caches.keys().then((names) => {
+          for (const name of names) {
+            caches.delete(name);
+          }
+        });
+      }
+    }
+  </script>
+</body>
+</html>
