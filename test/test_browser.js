@@ -33,6 +33,10 @@ async function test() {
   page.on('pageerror', err => {
     pageErrors.push(err.toString());
   });
+  const analyticsRequests = [];
+  page.on('request', req => {
+    if (/googletagmanager\.com|google-analytics\.com/.test(req.url())) analyticsRequests.push(req.url());
+  });
   page.on('requestfailed', req => {
     requests.push(`FAILED: ${req.url()} (${req.failure().errorText})`);
   });
@@ -94,6 +98,8 @@ async function test() {
     };
   });
   console.log('Post-F5 Reload Status:', postReloadStatus);
+
+  check(analyticsRequests.length === 0, 'no Google Tag Manager / Analytics request is made from localhost (tests must never hit the real container)');
 
   console.log('\n=== NETWORK FAILURES ===');
   console.log(requests.join('\n') || '(no failed requests)');

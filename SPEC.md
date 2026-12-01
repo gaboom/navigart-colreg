@@ -5,6 +5,7 @@
 - **Purpose**: An interactive educational radar simulation game designed for a sailing school to practice maritime collision avoidance (COLREGs) and radar/AIS plotting.
 - **Target Audience**: Sailing school students, skippers, and navigators preparing for certifications (Yachtmaster, coastal/offshore skippers, radar endorsement).
 - **Delivery**: Public static web app hosted via GitHub Pages (`docs/` directory), accessible at `colreg.navigart.net`. Zero backend, no login, client-side only, installable PWA with web manifest.
+- **Analytics**: Usage is measured with the NavigArt Google Tag Manager container (`GTM-5WJQTQDZ`, the same one the other navigart.net sites use), loaded only on the production host `colreg.navigart.net`. It is the only third-party script; the simulator itself stores and sends no personal data, and local, `file://` and test runs never load it. No consent banner is shown (as on the NavigArt calendar site's own page); add an opt-in banner if stricter GDPR handling is wanted.
 - **Licensing**: Free for non-commercial educational use under **Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)** with attribution to NavigArt (`© Navigart` linking to `http://ahoy.navigart.net`).
 
 ---

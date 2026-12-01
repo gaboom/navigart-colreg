@@ -68,7 +68,10 @@ test/
    - GitHub Pages serves `docs/`; the custom domain `colreg.navigart.net` is set by `docs/CNAME` (the file Pages reads from the published folder) and the repo Pages settings.
    - `npm run test:browser` expects a server on `http://localhost:3000` (`npm start`) and writes its screenshots to the git-ignored `test/screenshots/`. Keep `docs/` free of test/scratch images; only assets the site or documentation uses belong in `docs/assets/`.
    - Icons are self-contained (no third-party requests): edit `docs/assets/icon.svg`, then run `npm run build:icons` and commit the regenerated PNGs. The SVG is full-bleed with its content inside the central circle so the same art serves as a maskable icon.
-4. **Licensing & Attribution**:
+4. **Analytics (Google Tag Manager)**:
+   - The only third-party script is the GTM container `GTM-5WJQTQDZ` (shared with the other navigart.net sites), injected by an inline snippet in the `<head>` of `docs/index.html`.
+   - It is guarded by `location.hostname === 'colreg.navigart.net'`, so `localhost`, `file://` and Playwright runs never reach the real container (it feeds the maintainer's GA). `test/test_browser.js` asserts no `googletagmanager.com` / `google-analytics.com` request is made from localhost. Keep this guard when touching the snippet.
+5. **Licensing & Attribution**:
    - Released under Creative Commons Attribution-NonCommercial 4.0 International (`CC BY-NC 4.0`).
    - In-app attribution link `© Navigart` must remain positioned on the chartplotter map (bottom-right corner, left of zoom controls) linking to `http://ahoy.navigart.net`.
 

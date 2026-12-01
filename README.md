@@ -29,6 +29,10 @@ Live at: [colreg.navigart.net](https://colreg.navigart.net)
 - **Collision & Proximity Alarm**: Continuous CPA/TCPA calculations with a Web Audio proximity alarm. A compact alarm overlay appears on the chart under the top-right buttons; `ACK & MUTE 60s` hides it and silences the beeper for 60 seconds (it re-arms if the danger persists).
 - **Client-Side**: Zero backend, zero build dependencies, served directly from `docs/` on GitHub Pages. Also runs offline from disk by opening `docs/index.html` (see Option 3). A PWA manifest and self-contained app icons/favicon are included; offline caching via a service worker is not implemented yet (the service worker is currently a pass-through).
 
+## Analytics & Privacy
+
+The live site at `colreg.navigart.net` loads the NavigArt Google Tag Manager container to measure usage. It is never loaded when you run the app locally, from disk (`file://`) or in the automated tests. The simulator itself has no accounts, cookies or backend.
+
 ## How to Run
 
 ### Option 1: Live Web (Recommended)
