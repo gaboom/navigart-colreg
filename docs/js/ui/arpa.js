@@ -1,6 +1,6 @@
 /**
  * ARPA & Target Telemetry Panel Manager
- * Updates the ARPA data box when targets are selected and manages proximity alarm triggers.
+ * Updates the ARPA data box for the selected target (the alarm banner is driven by app.js).
  */
 
 export class ARPAPanel {
@@ -13,7 +13,6 @@ export class ARPAPanel {
     this.elemCog = document.getElementById('arpa-cog');
     this.elemSog = document.getElementById('arpa-sog');
     this.elemAspect = document.getElementById('arpa-aspect');
-    this.banner = document.getElementById('alarm-banner');
   }
 
   updateTarget(target) {
@@ -27,15 +26,5 @@ export class ARPAPanel {
     if (this.elemCog) this.elemCog.textContent = `${String(Math.round(target.course)).padStart(3, '0')}°`;
     if (this.elemSog) this.elemSog.textContent = `${target.speed.toFixed(1)} kn`;
     if (this.elemAspect && target.aspectStr) this.elemAspect.textContent = target.aspectStr;
-
-    // Check danger threshold
-    const isDangerous = target.cpa < 1.0 && target.tcpa > 0;
-    if (this.banner && !target.silenced) {
-      if (isDangerous) {
-        this.banner.classList.remove('hidden');
-      } else {
-        this.banner.classList.add('hidden');
-      }
-    }
   }
 }

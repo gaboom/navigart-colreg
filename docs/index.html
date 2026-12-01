@@ -6,7 +6,9 @@
   <title>NavigArt COLREG — Maritime Chartplotter & Collision Avoidance Simulator</title>
   <meta name="description" content="Interactive maritime chartplotter and AIS collision avoidance simulator.">
   <meta name="theme-color" content="#0a1526">
-  <link rel="icon" type="image/svg+xml" href="https://navigart.net/logo.svg">
+  <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="manifest" href="manifest.json">
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -44,6 +46,13 @@
           <span class="hud-lbl">PANEL</span>
           <span id="sidebar-toggle-arrow" class="hud-val">◀</span>
         </button>
+      </div>
+
+      <!-- Collision Alarm Overlay: sits under the top-right HUD buttons -->
+      <div id="alarm-banner" class="alarm-banner hidden" role="alert">
+        <div class="alarm-header"><span class="alarm-icon">⚠</span> COLLISION ALARM</div>
+        <div class="alarm-sub">CPA &lt; 1.0 NM</div>
+        <button id="btn-silence-alarm" class="btn-ack" title="Acknowledge and silence the alarm for 60 seconds">ACK &amp; MUTE 60s</button>
       </div>
 
       <!-- Bottom-Center HUD: Re-center Own Ship Floating Button -->
@@ -201,14 +210,7 @@
         </div>
       </section>
 
-      <!-- Section 6: Collision Alarm Banner -->
-      <div id="alarm-banner" class="alarm-banner hidden">
-        <div class="alarm-header">⚠️ COLLISION ALARM</div>
-        <div class="alarm-sub">CPA &lt; 1.0 NM DANGER</div>
-        <button id="btn-silence-alarm" class="btn-ack">ACK / MUTE</button>
-      </div>
-
-      <!-- Section 7: ARPA / AIS Target Telemetry Box -->
+      <!-- Section 6: ARPA / AIS Target Telemetry Box -->
       <section class="panel-section arpa-box">
         <div class="section-header">
           <span class="section-title">ARPA / AIS TARGET DATA</span>

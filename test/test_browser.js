@@ -1,4 +1,18 @@
+import fs from 'node:fs';
 import { chromium } from 'playwright';
+
+const SHOT_DIR = 'test/screenshots';
+fs.mkdirSync(SHOT_DIR, { recursive: true });
+
+function check(cond, msg) {
+  if (!cond) throw new Error('ASSERTION FAILED: ' + msg);
+  console.log('  PASS: ' + msg);
+}
+
+function clockSeconds(text) {
+  const [h, m, s] = text.split(':').map(Number);
+  return h * 3600 + m * 60 + s;
+}
 
 async function test() {
   console.log('Launching browser with Playwright (msedge channel)...');
@@ -90,15 +104,15 @@ async function test() {
   console.log('\n=== PAGE ERRORS ===');
   console.log(pageErrors.join('\n') || '(no errors)');
 
-  await page.screenshot({ path: 'docs/assets/playwright_chart_night.png' });
-  console.log('\nSaved Night Mode screenshot to docs/assets/playwright_chart_night.png');
+  await page.screenshot({ path: 'test/screenshots/chart_night.png' });
+  console.log('\nSaved Night Mode screenshot to test/screenshots/chart_night.png');
 
   // Test Day / Night Toggle
   console.log('Testing Day Mode switch...');
   await page.click('#btn-hud-theme');
   await page.waitForTimeout(500);
-  await page.screenshot({ path: 'docs/assets/playwright_chart_day.png' });
-  console.log('Saved Day Mode screenshot to docs/assets/playwright_chart_day.png');
+  await page.screenshot({ path: 'test/screenshots/chart_day.png' });
+  console.log('Saved Day Mode screenshot to test/screenshots/chart_day.png');
 
   // Switch back to Night mode
   await page.click('#btn-hud-theme');
@@ -107,15 +121,25 @@ async function test() {
   // Test live user interaction: ACK alarm, set 5x time, zoom, quick rudder alter, throttle preset
   console.log('\nTesting live UI interaction: Zoom In, ACK alarm, set 5x time, alter course...');
   await page.click('#btn-zoom-in');
+  console.log('Testing collision alarm overlay (ACK & MUTE 60s)...');
+  const overlay = await page.$eval('#alarm-banner', el => {
+    const r = el.getBoundingClientRect();
+    const hud = document.getElementById('btn-toggle-sidebar').getBoundingClientRect();
+    return { hidden: el.classList.contains('hidden'), top: r.top, hudBottom: hud.bottom, insideSidebar: !!el.closest('#sidebar-panel') };
+  });
+  check(!overlay.hidden, 'alarm overlay is visible on the default Odysseus scenario (danger at start)');
+  check(!overlay.insideSidebar && overlay.top >= overlay.hudBottom, 'alarm overlay sits on the chart under the top-right HUD buttons');
   await page.click('#btn-silence-alarm');
+  await page.waitForTimeout(500);
+  check(await page.$eval('#alarm-banner', el => el.classList.contains('hidden')), 'ACK & MUTE 60s hides the alarm overlay (and it stays hidden)');
   await page.click('#btn-speed-5x');
 
   // Test Quick Rudder Alteration buttons (+10° Starboard turn, then Port turns)
   console.log('Testing quick rudder alteration buttons (+10° STBD, then PORT turns)...');
   await page.click('#btn-helm-stbd-10');
   await page.waitForTimeout(200);
-  await page.screenshot({ path: 'docs/assets/playwright_compass_stbd.png' });
-  console.log('Saved STBD turn screenshot to docs/assets/playwright_compass_stbd.png');
+  await page.screenshot({ path: 'test/screenshots/compass_stbd.png' });
+  console.log('Saved STBD turn screenshot to test/screenshots/compass_stbd.png');
   await page.click('#btn-helm-port-10');
   await page.waitForTimeout(100);
   await page.click('#btn-helm-port-10');
@@ -128,8 +152,8 @@ async function test() {
   await page.waitForTimeout(100);
   await page.click('#btn-helm-port-10');
   await page.waitForTimeout(200);
-  await page.screenshot({ path: 'docs/assets/playwright_compass_port.png' });
-  console.log('Saved PORT turn screenshot to docs/assets/playwright_compass_port.png');
+  await page.screenshot({ path: 'test/screenshots/compass_port.png' });
+  console.log('Saved PORT turn screenshot to test/screenshots/compass_port.png');
 
   // Test Dual-Lever Engine Console (Throttle RPM Drag and Gear click)
   console.log('Testing Dual-Lever Engine Console (RPM throttle drag & gear)...');
@@ -173,7 +197,11 @@ async function test() {
   await page.waitForTimeout(300);
 
   // Let simulation advance for 2 seconds (10 seconds simulated time at 5x)
+  const simClock0 = clockSeconds(await page.$eval('#tel-time', el => el.textContent.trim()));
   await page.waitForTimeout(2000);
+  const simClock1 = clockSeconds(await page.$eval('#tel-time', el => el.textContent.trim()));
+  const simDelta = simClock1 - simClock0;
+  check(simDelta >= 8 && simDelta <= 12, `simulated clock runs at 5x (advanced ${simDelta}s in 2s of real time)`);
 
   const postManeuverStatus = await page.evaluate(() => {
     const dispCourse = document.getElementById('disp-course-readout');
@@ -191,8 +219,8 @@ async function test() {
   });
   console.log('Post-maneuver status:', postManeuverStatus);
 
-  await page.screenshot({ path: 'docs/assets/playwright_chart_maneuver.png' });
-  console.log('Saved maneuver screenshot to docs/assets/playwright_chart_maneuver.png');
+  await page.screenshot({ path: 'test/screenshots/chart_maneuver.png' });
+  console.log('Saved maneuver screenshot to test/screenshots/chart_maneuver.png');
 
   await browser.close();
 }

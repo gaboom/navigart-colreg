@@ -528,6 +528,9 @@ const SCENARIOS = {
 
 
 
+// Simulated wall-clock at scenario start (19 Feb 2022, 12:32:03 UTC)
+const SIM_EPOCH_MS = Date.UTC(2022, 1, 19, 12, 32, 3);
+
 class ScenarioEngine {
   constructor() {
     this.ownShip = null;
@@ -563,8 +566,10 @@ class ScenarioEngine {
     const targetConfigs = scenarioDef.targets(this.ownShip.lat, this.ownShip.lon);
     this.targets = targetConfigs.map(cfg => new Vessel(cfg));
 
-    // Emit initial snapshot
+    // Restart the simulated clock, then emit initial snapshot
+    this.simElapsedSec = 0;
     this.step(0.001);
+    this.simElapsedSec = 0;
   }
 
   reset() {
@@ -611,6 +616,7 @@ class ScenarioEngine {
   step(dt) {
     if (dt <= 0) return;
     const effectiveDt = dt * this.timeScale;
+    this.simElapsedSec += effectiveDt;
 
     // 1. Advance own vessel
     this.ownShip.step(effectiveDt);
@@ -662,6 +668,8 @@ class ScenarioEngine {
       scenario: this.currentScenarioInfo,
       timeScale: this.timeScale,
       isPaused: this.isPaused,
+      simElapsedSec: this.simElapsedSec,
+      simTimeMs: SIM_EPOCH_MS + this.simElapsedSec * 1000,
       ownShip: {
         id: this.ownShip.id,
         name: this.ownShip.name,
@@ -3020,7 +3028,7 @@ class UIControls {
 // --- File: ui\arpa.js ---
 /**
  * ARPA & Target Telemetry Panel Manager
- * Updates the ARPA data box when targets are selected and manages proximity alarm triggers.
+ * Updates the ARPA data box for the selected target (the alarm banner is driven by app.js).
  */
 
 class ARPAPanel {
@@ -3033,7 +3041,6 @@ class ARPAPanel {
     this.elemCog = document.getElementById('arpa-cog');
     this.elemSog = document.getElementById('arpa-sog');
     this.elemAspect = document.getElementById('arpa-aspect');
-    this.banner = document.getElementById('alarm-banner');
   }
 
   updateTarget(target) {
@@ -3047,16 +3054,6 @@ class ARPAPanel {
     if (this.elemCog) this.elemCog.textContent = `${String(Math.round(target.course)).padStart(3, '0')}°`;
     if (this.elemSog) this.elemSog.textContent = `${target.speed.toFixed(1)} kn`;
     if (this.elemAspect && target.aspectStr) this.elemAspect.textContent = target.aspectStr;
-
-    // Check danger threshold
-    const isDangerous = target.cpa < 1.0 && target.tcpa > 0;
-    if (this.banner && !target.silenced) {
-      if (isDangerous) {
-        this.banner.classList.remove('hidden');
-      } else {
-        this.banner.classList.add('hidden');
-      }
-    }
   }
 }
 
@@ -3092,9 +3089,16 @@ const state = {
   vrmDistance: 3.59,
   vectorMode: 'REL', // 'REL' or 'TRUE'
   showVectors: true,
-  alarmSilenced: false,
+  alarmMutedUntil: 0, // performance.now() timestamp until which the alarm is acknowledged (0 = armed)
   targets: []
 };
+
+const ALARM_MUTE_MS = 60 * 1000;
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function pad2(n) {
+  return String(n).padStart(2, '0');
+}
 
 function initApp() {
   const canvas = document.getElementById('chart-canvas') || document.getElementById('ppi-canvas');
@@ -3104,6 +3108,9 @@ function initApp() {
   const arpa = new ARPAPanel();
   const alarm = new CollisionAlarm();
   const engine = new ScenarioEngine();
+  const alarmBanner = document.getElementById('alarm-banner');
+  const telDate = document.getElementById('tel-date');
+  const telTime = document.getElementById('tel-time');
 
   // Handle target selection callback from canvas
   renderer.onTargetSelect = (tgt) => {
@@ -3145,13 +3152,13 @@ function initApp() {
       engine.ownShip.setThrottle(speed);
     },
     onSilenceAlarm: () => {
-      state.alarmSilenced = true;
+      // ACK & MUTE: hide the banner and silence the beeper for 60 s; re-arms if danger persists
+      state.alarmMutedUntil = performance.now() + ALARM_MUTE_MS;
       alarm.silence();
-      const banner = document.getElementById('alarm-banner');
-      if (banner) banner.classList.add('hidden');
+      if (alarmBanner) alarmBanner.classList.add('hidden');
     },
     onScenarioChange: (scenarioId) => {
-      state.alarmSilenced = false;
+      state.alarmMutedUntil = 0;
       alarm.resetSilence();
       engine.loadScenario(scenarioId);
       // Reset trails when switching scenarios
@@ -3167,7 +3174,7 @@ function initApp() {
       return engine.togglePause();
     },
     onResetScenario: () => {
-      state.alarmSilenced = false;
+      state.alarmMutedUntil = 0;
       alarm.resetSilence();
       engine.reset();
       renderer.trailHistory = [];
@@ -3194,8 +3201,23 @@ function initApp() {
       arpa.updateTarget(activeTarget);
     }
 
-    // 4. Collision Alarm Management
-    if (snapshot.hasDanger && !state.alarmSilenced && !snapshot.isPaused) {
+    // 4. Simulated date/time telemetry (follows pause and the 1x/2x/5x time scale)
+    const simDate = new Date(snapshot.simTimeMs);
+    if (telDate) {
+      telDate.textContent = `${pad2(simDate.getUTCDate())} ${MONTHS[simDate.getUTCMonth()]} ${simDate.getUTCFullYear()}`;
+    }
+    if (telTime) {
+      telTime.textContent = `${pad2(simDate.getUTCHours())}:${pad2(simDate.getUTCMinutes())}:${pad2(simDate.getUTCSeconds())}`;
+    }
+
+    // 5. Collision Alarm Management (banner and beeper share one rule)
+    if (state.alarmMutedUntil && performance.now() >= state.alarmMutedUntil) {
+      state.alarmMutedUntil = 0;
+      alarm.resetSilence();
+    }
+    const showAlarm = snapshot.hasDanger && !state.alarmMutedUntil;
+    if (alarmBanner) alarmBanner.classList.toggle('hidden', !showAlarm);
+    if (showAlarm && !snapshot.isPaused) {
       alarm.startBeeping();
     } else {
       alarm.stopBeeping();
@@ -3211,16 +3233,6 @@ function initApp() {
     requestAnimationFrame(animLoop);
   }
   requestAnimationFrame(animLoop);
-
-  // Real-time telemetry clock update
-  const telTime = document.getElementById('tel-time');
-  function updateClock() {
-    if (telTime) {
-      const now = new Date();
-      telTime.textContent = now.toTimeString().split(' ')[0];
-    }
-  }
-  setInterval(updateClock, 1000);
 }
 
 if (document.readyState === 'loading') {

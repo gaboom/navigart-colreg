@@ -57,7 +57,7 @@ The NavigArt COLREG simulator was audited across maritime realism, pedagogical e
 ---
 
 ## 4. Test Verification
-All 13 mathematical and integration tests passed with 100% success rate:
+All 15 mathematical and integration tests pass (run `npm test` for the current count):
 - Geodesic flat-earth nautical math (distance, bearing, displacement)
 - Vessel kinematics and Rate of Turn clamping
 - Analytical CPA and TCPA calculations across Head-on, Crossing, and Parallel encounters

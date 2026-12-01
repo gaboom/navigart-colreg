@@ -172,6 +172,27 @@ it('correctly handles time scale multiplier in physics integration', () => {
   assert(Math.abs(movedNM - expectedNM) < 0.001, `Expected distance ${expectedNM}, got ${movedNM}`);
 });
 
+it('advances the simulated clock with the time scale and restarts it on reset', () => {
+  const engine = new ScenarioEngine();
+  engine.loadScenario('odysseus');
+  let snap = null;
+  engine.subscribe((s) => { snap = s; });
+
+  engine.setTimeScale(1.0);
+  engine.step(10);
+  assert(Math.abs(snap.simElapsedSec - 10) < 0.01, `Expected 10 s at 1x, got ${snap.simElapsedSec}`);
+
+  engine.setTimeScale(5.0);
+  engine.step(10);
+  assert(Math.abs(snap.simElapsedSec - 60) < 0.01, `Expected 60 s after 10 s more at 5x, got ${snap.simElapsedSec}`);
+  // Scenario clock starts at 19 Feb 2022 12:32:03 UTC; +60 s simulated => 12:33:03 (within the 1 ms subscribe tick)
+  assert(Math.abs(snap.simTimeMs - Date.UTC(2022, 1, 19, 12, 33, 3)) < 50, `Unexpected sim time ${new Date(snap.simTimeMs).toISOString()}`);
+
+  engine.reset();
+  engine.step(0.1);
+  assert(snap.simElapsedSec < 1, `Expected the clock to restart on reset, got ${snap.simElapsedSec}`);
+});
+
 console.log('\n=== 5. SENSOR MODEL TESTS ===');
 
 it('computes radar horizon and echo strength appropriately', () => {

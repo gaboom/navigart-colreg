@@ -12,7 +12,7 @@
 ## 2. Scope & Guiding Principles (v1 Foundation)
 
 - **Philosophy**: Build a rock-solid, extensible simulation engine and realistic UI first. Advanced game modes (grading/scorecards, procedural scenarios, P2P student vs teacher) will build on this engine later.
-- **Time Model**: Strictly **1:1 real-time**. Ensures authentic maritime pacing and realistic plotting intervals (scaling/replay deferred to later versions).
+- **Time Model**: **1:1 real-time by default** for authentic maritime pacing and realistic plotting intervals, with optional `2x` / `5x` acceleration to skip ahead in long encounters (replay deferred to later versions). The simulated clock shown in the sidebar (DATE / TIME, starting 19 Feb 2022 12:32:03 UTC) follows the selected speed, freezes on `PAUSE` and restarts on `RESET`.
 - **Collision & Evaluation**:
   - Continuous **CPA (Closest Point of Approach) & TCPA** calculation for all tracked vessels.
   - Proximity **alarm** triggered when CPA breaches a safety threshold (e.g., < 1.0 NM).
@@ -104,19 +104,18 @@ Realism in user experience rather than heavy hydrodynamic calculus:
   - **Dedicated Control Sidebar (Right Column)**:
     - **Enforced Landscape & Responsive Scaling**: Responsive width (`clamp(280px, 27vw, 360px)`) that scales cleanly to screen size; portrait orientation warning prompt for mobile devices.
     - **Top Compass Box**: Dedicated analog/digital compass rose & tape with lubber line, steer-to bug, and live turn deviation badge (`STBD 15° ▶` / `◀ PORT 10°`).
-    - **Telemetry Header**: Real-time Date, Time, and own ship Latitude/Longitude position.
+    - **Telemetry Header**: Simulated Date and Time (follows pause and time scale) and own ship Latitude/Longitude position.
     - **Scenario & Pacing**: Scenario selector and time multiplier buttons (`PAUSE`, `1x`, `2x`, `5x`, `RESET`).
     - **View & Layer Controls**: Grid of toggles for Rings, Ahead Line, Trails, Vector Mode (`T/R`), Day/Night, EBL, VRM.
     - **Ship Controls (Helm & Engine)**:
       - **Circular 360° Course Selector Track**: Continuous closed-loop circular course selector enclosing a 2×2 grid of rudder steppers (`−1°` / `+1°` fine trim and `−10°` / `+10°` standard alterations) with true compass bearing alignment, allowing direct target bug dragging, track rotating, click-to-steer, and mouse-wheel micro-stepping.
       - **Dual-Lever Marine Engine Console**: Authentic binnacle controls with left black-ish knob gear selector (`FORWARD`, `NEUTRAL`, `REVERSE` detents) and right red-ish knob RPM governor (`idleRPM` to `maxRPM`, no zero), simulating realistic RPM response and vessel acceleration inertia.
       - **Aligned Header Readouts**: Centered `CMD` course readout (`###° CMD`) horizontally aligned with the `HDG` readout in the compass section directly above it, sharing the unified `#ffcc00` amber color across `HDG`, `CMD`, compass pointer arrow, and helm track target bug chevron. Live digital RPM readout displayed on the right (`disp-rpm-readout`).
-    - **Collision Proximity Banner**: Pulsing warning card with `ACK / MUTE` acknowledge button.
     - **ARPA / AIS Target Telemetry Box**: Target name, Bearing, Range, CPA, TCPA, Course, Speed, and Aspect.
 - **Proximity & Collision Alarm**:
   - **Audio**: Synthesized maritime alarm beeper via Web Audio API (periodic pulse tone when dangerous CPA < 1.0 NM is detected).
-  - **Visual**: Alert card in right panel and target color-shift to danger red on chart.
-  - **Controls**: "ACK / MUTE" button to silence sound.
+  - **Visual**: A compact, subtle alert overlay on the chart directly under the top-right HUD buttons (so it never pushes the sidebar content out of view), plus target color-shift to danger red on the chart.
+  - **Controls**: `ACK & MUTE 60s` button hides the overlay and silences the beeper for 60 seconds; if the danger persists the alarm re-arms automatically. `RESET` or a scenario change re-arms it immediately.
 
 ---
 
@@ -128,6 +127,7 @@ Realism in user experience rather than heavy hydrodynamic calculus:
 - **PWA & Offline Capability**:
   - Web App Manifest (`manifest.json`) supporting standalone display on tablets/iPads and mobile devices.
   - Lightweight service worker for offline caching.
+  - Self-contained brand assets in `docs/assets/` (SVG favicon/app icon plus generated PNG icons): no third-party requests at runtime.
 - **Target Host**: GitHub Pages serving `docs/` with custom domain `colreg.navigart.net`.
 
 ---

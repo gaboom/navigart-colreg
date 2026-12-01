@@ -10,7 +10,7 @@ Live at: [colreg.navigart.net](https://colreg.navigart.net)
 
 - **Edge-to-Edge Nautical Chartplotter**: Large rectangular navigation chart display with corner HUD badges (COG, SOG, Mode, Range Zoom `+` / `−`, and `PANEL` toggle).
 - **Interactive Pan & Drag Navigation**: Touch/mouse drag anywhere on chart to inspect surroundings, with instant `⌖ RE-CENTER` badge and double-click/double-tap snapping back to own ship.
-- **Time Controls**: `PAUSE`, `1x`, `2x`, `5x` and `RESET`, plus a scenario selector in the sidebar.
+- **Time Controls**: `PAUSE`, `1x`, `2x`, `5x` and `RESET`, plus a scenario selector in the sidebar. The simulated DATE / TIME clock runs at the selected speed.
 - **Enhanced AIS & Radar Symbology**:
   - Detailed merchant vessel hull outlines (M/V AURA, M/V KALLIOPE) with true heading ticks vs sailing craft glyphs.
   - 6-minute velocity vectors with 2-minute and 4-minute time cross-ticks, arrowheads, and projected relative CPA tracks.
@@ -26,8 +26,8 @@ Live at: [colreg.navigart.net](https://colreg.navigart.net)
   - **EBL** (Electronic Bearing Line) & **VRM** (Variable Range Marker) with direct canvas drag
   - **Head-Up** (`H.UP`) and **North-Up** (`N.UP`) orientation modes
 - **Kinematics Engine**: Realistic vessel handling (rate of turn, throttle inertia, vessel profile archetypes).
-- **Collision & Proximity Alarm**: Continuous CPA/TCPA calculations with Web Audio proximity alarm.
-- **Client-Side**: Zero backend, zero build dependencies, served directly from `docs/` on GitHub Pages. Also runs offline from disk by opening `docs/index.html` (see Option 3). A PWA manifest is included; installable/offline-cached PWA support is not complete yet (no app icons, service worker is currently a pass-through).
+- **Collision & Proximity Alarm**: Continuous CPA/TCPA calculations with a Web Audio proximity alarm. A compact alarm overlay appears on the chart under the top-right buttons; `ACK & MUTE 60s` hides it and silences the beeper for 60 seconds (it re-arms if the danger persists).
+- **Client-Side**: Zero backend, zero build dependencies, served directly from `docs/` on GitHub Pages. Also runs offline from disk by opening `docs/index.html` (see Option 3). A PWA manifest and self-contained app icons/favicon are included; offline caching via a service worker is not implemented yet (the service worker is currently a pass-through).
 
 ## How to Run
 
@@ -52,7 +52,7 @@ Double-click [`docs/index.html`](docs/index.html) directly from your file manage
   - `Rule 14: Head-On Encounter` (Reciprocal collision course)
   - `Rule 15: Crossing (Give-Way Duty)` (Starboard crossing target)
   - `Rule 13: Overtaking Fast Craft` (High-speed craft overtaking abaft the beam)
-- **Automated Tests**: Run unit tests via `npm test` (`node test/test_engine.js`), headless browser tests via `npm run test:browser` (`node test/test_browser.js`), or in-browser via [`docs/test.html`](test.html).
+- **Automated Tests**: Run unit tests via `npm test` (`node test/test_engine.js`), headless browser tests via `npm run test:browser` (`node test/test_browser.js`, start `npm start` first; screenshots go to the git-ignored `test/screenshots/`), or in-browser via [`docs/test.html`](docs/test.html).
 - **Advisory Audit**: See the full maritime & architecture audit report in [docs/AUDIT.md](docs/AUDIT.md).
 
 ## Documentation Map

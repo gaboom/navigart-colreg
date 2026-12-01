@@ -10,6 +10,9 @@ import { CPACalculator } from './cpa.js';
 import { SCENARIOS } from './scenarios.js';
 import { SensorModel } from './sensors.js';
 
+// Simulated wall-clock at scenario start (19 Feb 2022, 12:32:03 UTC)
+const SIM_EPOCH_MS = Date.UTC(2022, 1, 19, 12, 32, 3);
+
 export class ScenarioEngine {
   constructor() {
     this.ownShip = null;
@@ -45,8 +48,10 @@ export class ScenarioEngine {
     const targetConfigs = scenarioDef.targets(this.ownShip.lat, this.ownShip.lon);
     this.targets = targetConfigs.map(cfg => new Vessel(cfg));
 
-    // Emit initial snapshot
+    // Restart the simulated clock, then emit initial snapshot
+    this.simElapsedSec = 0;
     this.step(0.001);
+    this.simElapsedSec = 0;
   }
 
   reset() {
@@ -93,6 +98,7 @@ export class ScenarioEngine {
   step(dt) {
     if (dt <= 0) return;
     const effectiveDt = dt * this.timeScale;
+    this.simElapsedSec += effectiveDt;
 
     // 1. Advance own vessel
     this.ownShip.step(effectiveDt);
@@ -144,6 +150,8 @@ export class ScenarioEngine {
       scenario: this.currentScenarioInfo,
       timeScale: this.timeScale,
       isPaused: this.isPaused,
+      simElapsedSec: this.simElapsedSec,
+      simTimeMs: SIM_EPOCH_MS + this.simElapsedSec * 1000,
       ownShip: {
         id: this.ownShip.id,
         name: this.ownShip.name,

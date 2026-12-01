@@ -7,7 +7,8 @@
     "start": "node server.js",
     "test": "node test/test_engine.js",
     "test:browser": "node test/test_browser.js",
-    "build": "node scripts/build_bundle.js"
+    "build": "node scripts/build_bundle.js",
+    "build:icons": "node scripts/build_icons.js"
   },
   "keywords": [
     "colreg",

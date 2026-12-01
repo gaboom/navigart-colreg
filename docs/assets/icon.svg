@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>NavigArt COLREG</title>
+  <!-- Full-bleed background: safe for maskable icons (content stays inside the central circle) -->
+  <rect width="512" height="512" fill="#0a1526"/>
+  <circle cx="256" cy="256" r="205" fill="#0d1b2e"/>
+
+  <!-- Range rings and bearing cross -->
+  <g fill="none" stroke="#00d4ff" stroke-linecap="round">
+    <circle cx="256" cy="256" r="70" stroke-opacity="0.45" stroke-width="5"/>
+    <circle cx="256" cy="256" r="135" stroke-opacity="0.45" stroke-width="5"/>
+    <circle cx="256" cy="256" r="200" stroke-opacity="0.95" stroke-width="9"/>
+    <path d="M256 56V456M56 256H456" stroke-opacity="0.18" stroke-width="3"/>
+  </g>
+
+  <!-- Own ship: yellow hull with green ahead line (course 045) -->
+  <g transform="rotate(45 256 256)">
+    <line x1="256" y1="222" x2="256" y2="62" stroke="#39d353" stroke-width="7" stroke-linecap="round"/>
+    <polygon points="256,214 280,288 256,272 232,288" fill="#ffcc00" stroke="#0a1526" stroke-width="4" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Target on a converging course: red danger ring, hull and relative vector -->
+  <line x1="168" y1="352" x2="236" y2="284" stroke="#ff3344" stroke-width="6" stroke-dasharray="14 11" stroke-linecap="round"/>
+  <circle cx="148" cy="372" r="36" fill="none" stroke="#ff3344" stroke-width="6"/>
+  <g transform="rotate(45 148 372)">
+    <polygon points="148,350 164,396 148,386 132,396" fill="#ff3344" stroke="#0a1526" stroke-width="3" stroke-linejoin="round"/>
+  </g>
+</svg>
