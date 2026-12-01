@@ -65,7 +65,7 @@ test/
    - Manifest configured for `display: "standalone"`, `orientation: "landscape"`.
    - Layout scales to screen size in landscape mode; portrait orientation prompt alerts mobile users to rotate.
    - Service worker is currently a dev pass-through that unregisters itself and clears CacheStorage (`index.html` also purges registrations on load). Offline caching is a TODO; offline use today is via the `file://` bundle (`npm run build` regenerates `docs/js/bundle.js`, which must be rebuilt after any change under `docs/js/`).
-   - GitHub Pages serves `docs/`; the custom domain `colreg.navigart.net` is configured via the root `CNAME` / repo Pages settings.
+   - GitHub Pages serves `docs/`; the custom domain `colreg.navigart.net` is set by `docs/CNAME` (the file Pages reads from the published folder) and the repo Pages settings.
    - `npm run test:browser` expects a server on `http://localhost:3000` (`npm start`) and writes its screenshots to the git-ignored `test/screenshots/`. Keep `docs/` free of test/scratch images; only assets the site or documentation uses belong in `docs/assets/`.
    - Icons are self-contained (no third-party requests): edit `docs/assets/icon.svg`, then run `npm run build:icons` and commit the regenerated PNGs. The SVG is full-bleed with its content inside the central circle so the same art serves as a maskable icon.
 4. **Licensing & Attribution**:
